@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "Multi-Tenant Messaging Platform API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sample requests for creating messages, querying conversations with tenant isolation, checking message status, and simulating idempotent/out-of-order provider webhooks."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "tenantId", "value": "tenant-a" },
+    { "key": "conversationId", "value": "conv-100" },
+    { "key": "messageId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Create Message",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json && json.data && json.data.messageId) {",
+              "  pm.collectionVariables.set('messageId', json.data.messageId);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-tenant-id", "value": "{{tenantId}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenantId\": \"tenant-a\",\n  \"conversationId\": \"conv-100\",\n  \"to\": \"+919876543210\",\n  \"text\": \"Your Order has shipped\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/messages"
+      }
+    },
+    {
+      "name": "Get Message By ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "x-tenant-id", "value": "{{tenantId}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/messages/{{messageId}}"
+      }
+    },
+    {
+      "name": "List Conversation Messages",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "x-tenant-id", "value": "{{tenantId}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages?limit=20"
+      }
+    },
+    {
+      "name": "Webhook - SENT",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"evt-001\",\n  \"messageId\": \"{{messageId}}\",\n  \"status\": \"SENT\",\n  \"occurredAt\": \"2026-10-16T08:29:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/webhooks/provider"
+      }
+    },
+    {
+      "name": "Webhook - DELIVERED",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"evt-002\",\n  \"messageId\": \"{{messageId}}\",\n  \"status\": \"DELIVERED\",\n  \"occurredAt\": \"2026-10-16T08:30:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/webhooks/provider"
+      }
+    },
+    {
+      "name": "Webhook - READ",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"evt-003\",\n  \"messageId\": \"{{messageId}}\",\n  \"status\": \"READ\",\n  \"occurredAt\": \"2026-10-16T08:31:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/webhooks/provider"
+      }
+    },
+    {
+      "name": "Webhook - Out-of-Order Backward (SENT after READ)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"evt-004\",\n  \"messageId\": \"{{messageId}}\",\n  \"status\": \"SENT\",\n  \"occurredAt\": \"2026-10-16T08:28:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/webhooks/provider"
+      }
+    }
+  ]
+}
